@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Flower Garden</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    overflow:hidden;
+    background:black;
+    cursor:crosshair;
+}
+
+canvas{
+    display:block;
+}
+
+.texto{
+    position:fixed;
+    top:20px;
+    width:100%;
+    text-align:center;
+    color:white;
+    font-size:2rem;
+    font-family:Arial;
+    letter-spacing:2px;
+    pointer-events:none;
+
+    text-shadow:
+    0 0 10px white,
+    0 0 20px #ff7ce5;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="texto">
+    Clique para plantar flores ✨
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+resize();
+
+window.addEventListener("resize", resize);
+
+const flowers = [];
+
+const colors = [
+    "#ff4fa3",
+    "#ff87d3",
+    "#ffd6f3",
+    "#d26bff",
+    "#b266ff",
+    "#ffffff"
+];
+
+class Flower{
+
+    constructor(x, y){
+
+        this.x = x;
+
+        this.baseY = canvas.height;
+
+        this.targetY = y;
+
+        this.growth = 0;
+
+        this.curve = (Math.random() - 0.5) * 120;
+
+        this.size = Math.random() * 18 + 18;
+
+        this.color =
+        colors[Math.floor(Math.random() * colors.length)];
+
+        this.petals = 8;
+
+        this.glow = Math.random() * 15 + 15;
+
+        this.rotation = Math.random() * Math.PI;
+
+        this.leafOffset =
+        Math.random() * 50 + 50;
+    }
+
+    drawStem(currentY){
+
+        ctx.beginPath();
+
+        ctx.moveTo(this.x, this.baseY);
+
+        ctx.quadraticCurveTo(
+            this.x + this.curve * this.growth,
+            (this.baseY + currentY) / 2,
+            this.x,
+            currentY
+        );
+
+        const gradient = ctx.createLinearGradient(
+            this.x,
+            this.baseY,
+            this.x,
+            currentY
+        );
+
+        gradient.addColorStop(0, "#1f5e12");
+        gradient.addColorStop(1, "#8dff59");
+
+        ctx.strokeStyle = gradient;
+
+        ctx.lineWidth = 3;
+
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "#7dff7d";
+
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+    }
+
+    drawLeaf(){
+
+        const leafY =
+        this.baseY - this.leafOffset;
+
+        ctx.save();
+
+        ctx.translate(this.x + 15, leafY);
+
+        ctx.rotate(-0.5);
+
+        const leafGradient =
+        ctx.createLinearGradient(0,0,30,30);
+
+        leafGradient.addColorStop(0, "#9dff66");
+        leafGradient.addColorStop(1, "#2e8b27");
+
+        ctx.fillStyle = leafGradient;
+
+        ctx.beginPath();
+
+        ctx.moveTo(0,0);
+
+        ctx.quadraticCurveTo(
+            20,
+            -10,
+            30,
+            0
+        );
+
+        ctx.quadraticCurveTo(
+            20,
+            20,
+            0,
+            0
+        );
+
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    drawFlower(currentY){
+
+        ctx.save();
+
+        ctx.translate(this.x, currentY);
+
+        ctx.rotate(this.rotation);
+
+        for(let i = 0; i < this.petals; i++){
+
+            ctx.rotate(Math.PI * 2 / this.petals);
+
+            const petalGradient =
+            ctx.createRadialGradient(
+                0,
+                0,
+                2,
+                0,
+                -this.size,
+                this.size
+            );
+
+            petalGradient.addColorStop(
+                0,
+                "#ffffff"
+            );
+
+            petalGradient.addColorStop(
+                0.3,
+                this.color
+            );
+
+            petalGradient.addColorStop(
+                1,
+                this.color
+            );
+
+            ctx.fillStyle = petalGradient;
+
+            ctx.shadowBlur = this.glow;
+
+            ctx.shadowColor = this.color;
+
+            ctx.beginPath();
+
+            ctx.moveTo(0,0);
+
+            ctx.bezierCurveTo(
+                -this.size * 0.6,
+                -this.size * 0.6,
+
+                -this.size * 0.9,
+                -this.size * 1.7,
+
+                0,
+                -this.size * 2
+            );
+
+            ctx.bezierCurveTo(
+                this.size * 0.9,
+                -this.size * 1.7,
+
+                this.size * 0.6,
+                -this.size * 0.6,
+
+                0,
+                0
+            );
+
+            ctx.fill();
+        }
+
+        ctx.shadowBlur = 20;
+
+        ctx.shadowColor = "#ffe066";
+
+        const centerGradient =
+        ctx.createRadialGradient(
+            0,
+            0,
+            2,
+            0,
+            0,
+            this.size * 0.7
+        );
+
+        centerGradient.addColorStop(0, "#fff8b0");
+        centerGradient.addColorStop(1, "#ffcc33");
+
+        ctx.fillStyle = centerGradient;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            this.size * 0.45,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.restore();
+
+        ctx.shadowBlur = 0;
+    }
+
+    draw(){
+
+        const currentY =
+        this.baseY -
+        (this.baseY - this.targetY)
+        * this.growth;
+
+        this.drawStem(currentY);
+
+        this.drawLeaf();
+
+        if(this.growth > 0.96){
+
+            this.drawFlower(currentY);
+        }
+
+        if(this.growth < 1){
+
+            this.growth += 0.01;
+        }
+    }
+}
+
+function animate(){
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    flowers.forEach(flower => {
+
+        flower.draw();
+
+    });
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+canvas.addEventListener("click", (e) => {
+
+    flowers.push(
+        new Flower(
+            e.clientX,
+            e.clientY
+        )
+    );
+
+});
+
+</script>
+
+</body>
+</html>
